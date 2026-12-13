@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ku" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>وێنەگرتن</title>
+    <style>
+        body {
+            text-align: center;
+            font-family: Tahoma, sans-serif;
+            background: #f0f2f5;
+            padding: 20px;
+        }
+        video, canvas, img {
+            width: 100%;
+            max-width: 400px;
+            border-radius: 10px;
+            display: block;
+            margin: 10px auto;
+        }
+        button {
+            padding: 12px 24px;
+            font-size: 16px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <h2>تکایە ڕێگە بدە بە کامێرا بۆ وێنەگرتن</h2>
+    <video id="video" autoplay playsinline></video>
+    <button id="capture">وێنە بگرە</button>
+    <canvas id="canvas" style="display:none;"></canvas>
+    <img id="photo" alt="وێنەی گیراو" />
+
+    <script>
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const captureButton = document.getElementById('capture');
+        const photo = document.getElementById('photo');
+
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } })
+            .then(stream => {
+                video.srcObject = stream;
+            })
+            .catch(err => {
+                alert("مۆڵەتی کامێرا نەدراوە یان کێشەیەک هەیە: " + err);
+            });
+
+        captureButton.addEventListener('click', () => {
+            if (!video.videoWidth || !video.videoHeight) {
+                alert("کامێرا هێشتا ئامادە نییە یان مۆڵەتی پێ نەدراوە.");
+                return;
+            }
+            const context = canvas.getContext('2d');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const dataUrl = canvas.toDataURL('image/png');
+            photo.src = dataUrl;
+        });
+    </script>
+</body>
+</html>
